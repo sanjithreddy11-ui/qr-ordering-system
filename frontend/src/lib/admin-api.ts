@@ -902,10 +902,42 @@ export interface TopCustomer {
   lastVisit: string;
 }
 
-export async function fetchTopCustomers(restaurantId: string, limit = 10): Promise<TopCustomer[]> {
-  const res = await authFetch(`/api/admin/customers/${restaurantId}?limit=${limit}`);
-  const data = await handle<{ customers: TopCustomer[] }>(res);
-  return data.customers;
+export type CustomerSortField =
+  | "totalSpent"
+  | "totalOrders"
+  | "averageOrderValue"
+  | "firstVisit"
+  | "lastVisit";
+
+/** One row of the paginated list. `rank` is by total spent, across all customers. */
+export interface RankedCustomer extends TopCustomer {
+  rank: number | null;
+}
+
+export interface CustomerPage {
+  customers: RankedCustomer[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+export interface CustomerListParams {
+  page: number;
+  limit: number;
+  search: string;
+  sortBy: CustomerSortField;
+  sortDir: "asc" | "desc";
+}
+
+export async function fetchCustomers(
+  restaurantId: string,
+  { page, limit, search, sortBy, sortDir }: CustomerListParams,
+  signal?: AbortSignal
+): Promise<CustomerPage> {
+  const query = new URLSearchParams({ page: String(page), limit: String(limit), sortBy, sortDir });
+  if (search) query.set("search", search);
+  const res = await authFetch(`/api/admin/customers/${restaurantId}?${query}`, { signal });
+  const data = await handle<CustomerPage>(res);
+  if (!data.pagination) throw new Error("The server does not support customer pagination yet");
+  return data;
 }
 
 export interface CustomerStats {

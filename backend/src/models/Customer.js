@@ -20,8 +20,12 @@ const customerSchema = new mongoose.Schema(
 );
 
 customerSchema.index({ restaurantId: 1, phone: 1 }, { unique: true });
-// Performance: listTopCustomers filters {restaurantId} and sorts by
-// totalSpent descending for the Top Customers widget.
 customerSchema.index({ restaurantId: 1, totalSpent: -1 });
+// Performance: one index per sortable column of the Customers page, matching
+// the {field, _id} sort in controllers/customerController.js (read forwards
+// for descending, backwards for ascending).
+for (const field of ["totalSpent", "totalOrders", "averageOrderValue", "firstVisit", "lastVisit"]) {
+  customerSchema.index({ restaurantId: 1, [field]: -1, _id: 1 });
+}
 
 module.exports = mongoose.model("Customer", customerSchema);
