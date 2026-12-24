@@ -117,6 +117,25 @@ const listCustomers = asyncHandler(async (req, res) => {
   });
 });
 
+// GET /api/admin/customers/:restaurantId/export
+// Every customer of the restaurant in rank order, for the Excel download.
+const exportCustomers = asyncHandler(async (req, res) => {
+  const customers = await Customer.find({ restaurantId: req.params.restaurantId })
+    .sort(buildSort("totalSpent", -1))
+    .select({ _id: 0, name: 1, phone: 1, totalOrders: 1, totalSpent: 1 })
+    .lean();
+
+  res.json({
+    customers: customers.map((c, i) => ({
+      rank: i + 1,
+      name: c.name,
+      phone: c.phone,
+      totalOrders: c.totalOrders,
+      totalSpent: c.totalSpent,
+    })),
+  });
+});
+
 // GET /api/admin/customers/:restaurantId/stats?from=&to=
 // Total Customers (all-time), New Customers (first order fell within the
 // window — approximated via createdAt, since a Customer doc is only
@@ -155,4 +174,4 @@ const getCustomerOrderHistory = asyncHandler(async (req, res) => {
   res.json({ customer, orders });
 });
 
-module.exports = { listCustomers, getCustomerStats, getCustomerOrderHistory };
+module.exports = { listCustomers, exportCustomers, getCustomerStats, getCustomerOrderHistory };

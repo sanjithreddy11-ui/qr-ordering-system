@@ -940,6 +940,16 @@ export async function fetchCustomers(
   return data;
 }
 
+export type CustomerExportRow = Pick<TopCustomer, "name" | "phone" | "totalOrders" | "totalSpent"> & {
+  rank: number;
+};
+
+export async function fetchCustomerExport(restaurantId: string): Promise<CustomerExportRow[]> {
+  const res = await authFetch(`/api/admin/customers/${restaurantId}/export`);
+  const data = await handle<{ customers: CustomerExportRow[] }>(res);
+  return data.customers;
+}
+
 export interface CustomerStats {
   totalCustomers: number;
   newCustomers: number;

@@ -1,6 +1,7 @@
 const express = require("express");
 const {
   listCustomers,
+  exportCustomers,
   getCustomerStats,
   getCustomerOrderHistory,
 } = require("../controllers/customerController");
@@ -18,6 +19,7 @@ router.param("restaurantId", (req, res, next, restaurantId) => {
   next();
 });
 
+router.get("/:restaurantId/export", exportCustomers);
 router.get("/:restaurantId/stats", getCustomerStats);
 router.get("/:restaurantId/:phone/orders", getCustomerOrderHistory);
 router.get("/:restaurantId", listCustomers);

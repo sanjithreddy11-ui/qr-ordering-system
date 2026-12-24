@@ -127,8 +127,18 @@ test("sanitises bad input", async () => {
   assert.equal(body.customers.length, 96);
 });
 
+test("export returns every customer of this restaurant in rank order", async () => {
+  const { body } = await get("/export");
+  const rows = body.customers;
+  assert.equal(rows.length, 896);
+  assert.deepEqual(rows.map((c) => c.rank), rows.map((_, i) => i + 1));
+  assert.ok(rows.every((c, i) => i === 0 || c.totalSpent <= rows[i - 1].totalSpent));
+  const first = (await get()).body.customers.map((c) => c.phone);
+  assert.deepEqual(rows.slice(0, 50).map((c) => c.phone), first);
+});
+
 test("another restaurant's customers are refused", async () => {
-  for (const p of ["someone-else", "someone-else/stats", "someone-else/9000000000/orders"]) {
+  for (const p of ["someone-else", "someone-else/stats", "someone-else/export", "someone-else/9000000000/orders"]) {
     assert.equal((await get("", p)).status, 403, p);
   }
 });

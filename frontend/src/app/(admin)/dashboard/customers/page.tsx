@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Users, UserPlus, Repeat, X, Clock, Search, ChevronLeft, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
+import { Users, UserPlus, Repeat, X, Clock, Search, ChevronLeft, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Download } from "lucide-react";
 import { PageHeader, Card, SecondaryButton, Modal, Badge, adminColors } from "@/components/admin/ui";
 import {
   fetchCustomers,
+  fetchCustomerExport,
   fetchCustomerStats,
   fetchCustomerOrderHistory,
   TopCustomer,
@@ -145,6 +146,32 @@ export default function AdminCustomersPage() {
   const [statsError, setStatsError] = useState(false);
   const [selected, setSelected] = useState<TopCustomer | null>(null);
 
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  // Downloads all customers, whatever the current search, sort or page.
+  const exportToExcel = async () => {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const rows = await fetchCustomerExport(RESTAURANT_ID);
+      const XLSX = await import("xlsx");
+      const sheet = XLSX.utils.aoa_to_sheet([
+        ["Rank", "Name", "Phone Number", "Orders", "Total Spent (₹)"],
+        // Phone stays a string so Excel doesn't reformat it as a number.
+        ...rows.map((c) => [c.rank, c.name, String(c.phone), c.totalOrders, c.totalSpent]),
+      ]);
+      sheet["!cols"] = [{ wch: 8 }, { wch: 28 }, { wch: 18 }, { wch: 10 }, { wch: 18 }];
+      const book = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book, sheet, "Customers");
+      XLSX.writeFile(book, `customers-${new Date().toLocaleDateString("en-CA")}.xlsx`);
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : "Request failed");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const requestKey = JSON.stringify([params, reload]);
   const loading = result.key !== requestKey;
   const data = result.data;
@@ -199,7 +226,19 @@ export default function AdminCustomersPage() {
 
   return (
     <div>
-      <PageHeader title="Customers" description="Who's ordering, how often, and how much they spend" />
+      <PageHeader
+        title="Customers"
+        description="Who's ordering, how often, and how much they spend"
+        action={
+          <SecondaryButton onClick={exportToExcel} disabled={exporting}>
+            <Download size={13} /> {exporting ? "Preparing…" : "Export to Excel"}
+          </SecondaryButton>
+        }
+      />
+
+      {exportError && (
+        <p role="alert" style={{ ...textStyle, color: adminColors.danger }}>Couldn’t export customers: {exportError}</p>
+      )}
 
       {/* ---- Customer Analytics ---- */}
       <Card style={{ marginBottom: 20 }}>
